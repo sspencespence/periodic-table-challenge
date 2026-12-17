@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<title>Periodic Table Challenge</title>
+<meta name="claude:search" content="A neon-styled periodic table learning game. Type element names to reveal them on the table in three modes: free recall, sequential by atomic number, or random. Includes UK/US spelling, dark/light themes and saved progress.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--bg:#07080d;--panel:#11131c;--text:#e8ecf5;--dim:#454b60;--cell:#0e1018;--hi:#00f0ff;--ok:#3ddc84;--bad:#ff4d6d;
+--alk:#ff5a4d;--ae:#ff9d3d;--tm:#f2e03c;--basic:#3ddc84;--semi:#38c8e8;--nm:#4d8dff;--hal:#9b6bff;--noble:#d46bff;--lan:#ff6bb5;--act:#ff8fa3;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+:root[data-theme=light]{--bg:#f2f3f9;--panel:#fff;--text:#161a28;--dim:#b3b9cc;--cell:#e6e8f2;--hi:#d6006f;--ok:#12a150;--bad:#d62246;
+--alk:#e03a2d;--ae:#e07a10;--tm:#b8a400;--basic:#1fa558;--semi:#0f9bbd;--nm:#2c63e0;--hal:#7a45e6;--noble:#b038e0;--lan:#e03a96;--act:#e0607a}
+*{box-sizing:border-box}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;min-height:100vh}
+.app{max-width:1400px;margin:0 auto;padding:12px 16px 28px}
+header{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+h1{font-size:clamp(1.1rem,2.4vw,1.6rem);margin:0;letter-spacing:.04em}
+.icon{background:var(--panel);color:var(--text);border:1px solid var(--dim);border-radius:50%;width:42px;height:42px;font-size:22px;cursor:pointer;line-height:1}
+.icon:hover{border-color:var(--hi);color:var(--hi)}
+.stage{position:relative}
+.panel{background:var(--panel);border:2px solid var(--hi);border-radius:14px;padding:12px 16px;box-shadow:0 0 22px color-mix(in srgb,var(--hi) 35%,transparent);margin-bottom:14px;display:flex;flex-direction:column;justify-content:center;gap:8px}
+@media(min-width:1000px){.panel{position:absolute;z-index:2;left:11.5%;width:54.5%;top:0;aspect-ratio:3.3;margin:0;padding:8px 18px}}
+.top{display:flex;justify-content:space-between;align-items:center;font-size:.82rem;color:var(--dim);text-transform:uppercase;letter-spacing:.08em;font-weight:600}
+.top b{color:var(--hi)}
+.prompt{font-size:clamp(1rem,1.9vw,1.4rem);font-weight:700}
+.prompt em{font-style:normal;color:var(--hi)}
+.row{display:flex;gap:8px}
+#inp{flex:1;min-width:0;font-size:clamp(1.1rem,2vw,1.5rem);padding:10px 14px;border-radius:10px;border:2px solid var(--dim);background:var(--cell);color:var(--text);outline:none}
+#inp:focus{border-color:var(--hi);box-shadow:0 0 14px color-mix(in srgb,var(--hi) 55%,transparent)}
+#inp.shake{animation:shake .35s;border-color:var(--bad)}
+.btn{font:inherit;font-weight:700;border-radius:10px;border:2px solid var(--hi);background:var(--hi);color:#001418;padding:0 20px;cursor:pointer}
+.btn.sec{background:transparent;color:var(--text);border-color:var(--dim);font-weight:600;font-size:.85rem;padding:6px 12px}
+.btn.sec:hover{border-color:var(--hi)}
+.btn:disabled{opacity:.4;cursor:default}
+.foot{display:flex;align-items:center;gap:10px;min-height:30px}
+#msg{flex:1;font-weight:600;font-size:.95rem}
+#msg.ok{color:var(--ok)}#msg.bad{color:var(--bad)}
+.bar{height:5px;border-radius:3px;background:var(--cell);overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:var(--hi);transition:width .3s}
+.scroll{overflow-x:auto;padding-bottom:6px}
+.tbl{min-width:680px;container-type:inline-size}
+#grid{display:grid;grid-template-columns:repeat(18,1fr);grid-template-rows:repeat(7,auto) 2.2cqw repeat(2,auto);gap:.35cqw}
+.c{aspect-ratio:1;border:.16cqw solid var(--dim);border-radius:.6cqw;background:var(--cell);display:flex;flex-direction:column;align-items:center;justify-content:center;position:relative;line-height:1.1;overflow:hidden}
+.c .n{position:absolute;top:.25cqw;left:.4cqw;font-size:.85cqw;color:var(--dim)}
+.c .s{font-size:2.3cqw;display:none}
+.c .nm{font-size:.72cqw;font-style:normal;display:none;margin-top:.1cqw;max-width:100%;white-space:nowrap}
+.c.f{border-color:var(--cc);box-shadow:0 0 .8cqw color-mix(in srgb,var(--cc) 40%,transparent),inset 0 0 .6cqw color-mix(in srgb,var(--cc) 25%,transparent)}
+.c.f .s,.c.f .nm{display:block}.c.f .n{color:var(--text)}
+.c.t{border:.4cqw solid var(--hi);background:color-mix(in srgb,var(--hi) 14%,var(--cell));animation:pulse 1.3s infinite;z-index:1}
+.c.t .n{color:var(--hi);font-size:1.5cqw;font-weight:700;position:static}
+.c.pop{animation:pop .6s}
+.ph{aspect-ratio:1;border:.16cqw dashed var(--dim);border-radius:.6cqw;font-size:.7cqw;color:var(--dim);display:flex;align-items:center;justify-content:center;text-align:center}
+.lbl{font-size:.9cqw;color:var(--dim);align-self:center;justify-self:end;padding-right:.6cqw;text-align:right}
+.legend{display:flex;flex-wrap:wrap;gap:8px 14px;justify-content:center;margin-top:14px;font-size:.78rem}
+.legend span::before{content:"";display:inline-block;width:12px;height:12px;border:2px solid var(--c);border-radius:3px;margin-right:6px;vertical-align:-2px}
+@keyframes shake{25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
+@keyframes pulse{50%{box-shadow:0 0 1.4cqw var(--hi)}}
+@keyframes pop{30%{transform:scale(1.35);z-index:3}}
+.ov{position:fixed;inset:0;background:rgba(0,0,0,.6);display:none;align-items:center;justify-content:center;z-index:10;padding:16px}
+.ov.open{display:flex}
+.modal{background:var(--panel);border:2px solid var(--hi);border-radius:16px;padding:20px;width:100%;max-width:440px;max-height:90vh;overflow:auto}
+.modal h2{margin:0 0 14px;display:flex;justify-content:space-between;align-items:center;font-size:1.2rem}
+.set{margin-bottom:16px}
+.set>label,.set>div:first-child{display:block;font-weight:700;margin-bottom:6px}
+.set small{display:block;color:var(--dim);margin-top:4px}
+.seg{display:flex;gap:6px;flex-wrap:wrap}
+.seg button{flex:1;font:inherit;padding:8px 10px;border-radius:8px;border:2px solid var(--dim);background:var(--cell);color:var(--text);cursor:pointer}
+.seg button.on{border-color:var(--hi);color:var(--hi);font-weight:700}
+.chk{display:flex;gap:10px;align-items:center;margin-bottom:10px;cursor:pointer}
+.chk input{width:18px;height:18px;accent-color:var(--hi)}
+</style>
+</head>
+<body>
+<div class="app">
+<header><h1>⚛️ Periodic Table Challenge</h1><button class="icon" id="cog" aria-label="Settings" title="Settings">⚙</button></header>
+<div class="stage">
+ <div class="panel">
+  <div class="top"><span>Mode: <b id="mode"></b></span><span id="count"></span></div>
+  <div class="prompt" id="prompt"></div>
+  <div class="row"><input id="inp" type="text" placeholder="Type an element name…" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="Element name"><button class="btn" id="go">Submit</button></div>
+  <div class="foot"><div id="msg"></div><button class="btn sec" id="hint">Hint</button><button class="btn sec" id="skip">Skip</button></div>
+  <div class="bar"><i id="pb"></i></div>
+ </div>
+ <div class="scroll"><div class="tbl"><div id="grid"></div></div></div>
+</div>
+<div class="legend" id="legend"></div>
+</div>
+
+<div class="ov" id="ov"><div class="modal" role="dialog" aria-label="Settings">
+ <h2>Settings <button class="icon" id="close" aria-label="Close">✕</button></h2>
+ <div class="set"><div>Game mode</div><div class="seg" data-k="mode"><button data-v="user">User-led</button><button data-v="seq">Sequential</button><button data-v="rand">Random</button></div>
+  <small id="mdesc"></small></div>
+ <div class="set"><div>Spelling</div><div class="seg" data-k="lang"><button data-v="uk">UK</button><button data-v="us">US</button></div>
+  <small>Both spellings are always accepted as answers (e.g. aluminium / aluminum).</small></div>
+ <div class="set"><div>Theme</div><div class="seg" data-k="theme"><button data-v="dark">Dark</button><button data-v="light">Light</button></div></div>
+ <div class="set">
+  <label class="chk"><input type="checkbox" data-k="sym"> Also accept chemical symbols (e.g. Fe)</label>
+  <label class="chk"><input type="checkbox" data-k="nums"> Show atomic numbers on hidden elements (User-led &amp; Sequential)</label>
+  <label class="chk"><input type="checkbox" data-k="names"> Show element names on revealed tiles</label>
+ </div>
+ <div class="set"><button class="btn sec" id="reset">Reset progress for this mode</button></div>
+</div></div>
+
+<script>
+const S="H He Li Be B C N O F Ne Na Mg Al Si P S Cl Ar K Ca Sc Ti V Cr Mn Fe Co Ni Cu Zn Ga Ge As Se Br Kr Rb Sr Y Zr Nb Mo Tc Ru Rh Pd Ag Cd In Sn Sb Te I Xe Cs Ba La Ce Pr Nd Pm Sm Eu Gd Tb Dy Ho Er Tm Yb Lu Hf Ta W Re Os Ir Pt Au Hg Tl Pb Bi Po At Rn Fr Ra Ac Th Pa U Np Pu Am Cm Bk Cf Es Fm Md No Lr Rf Db Sg Bh Hs Mt Ds Rg Cn Nh Fl Mc Lv Ts Og".split(" ");
+const N="Hydrogen Helium Lithium Beryllium Boron Carbon Nitrogen Oxygen Fluorine Neon Sodium Magnesium Aluminium Silicon Phosphorus Sulfur Chlorine Argon Potassium Calcium Scandium Titanium Vanadium Chromium Manganese Iron Cobalt Nickel Copper Zinc Gallium Germanium Arsenic Selenium Bromine Krypton Rubidium Strontium Yttrium Zirconium Niobium Molybdenum Technetium Ruthenium Rhodium Palladium Silver Cadmium Indium Tin Antimony Tellurium Iodine Xenon Caesium Barium Lanthanum Cerium Praseodymium Neodymium Promethium Samarium Europium Gadolinium Terbium Dysprosium Holmium Erbium Thulium Ytterbium Lutetium Hafnium Tantalum Tungsten Rhenium Osmium Iridium Platinum Gold Mercury Thallium Lead Bismuth Polonium Astatine Radon Francium Radium Actinium Thorium Protactinium Uranium Neptunium Plutonium Americium Curium Berkelium Californium Einsteinium Fermium Mendelevium Nobelium Lawrencium Rutherfordium Dubnium Seaborgium Bohrium Hassium Meitnerium Darmstadtium Roentgenium Copernicium Nihonium Flerovium Moscovium Livermorium Tennessine Oganesson".split(" ");
+const USN={13:"Aluminum",55:"Cesium"}, ALT={13:["aluminum"],55:["cesium"],16:["sulphur"]};
+const CATS={alk:"Alkali metal",ae:"Alkaline earth",tm:"Transition metal",basic:"Basic metal",semi:"Semimetal",nm:"Nonmetal",hal:"Halogen",noble:"Noble gas",lan:"Lanthanide",act:"Actinide"};
+const SETS={alk:[3,11,19,37,55,87],ae:[4,12,20,38,56,88],noble:[2,10,18,36,54,86,118],hal:[9,17,35,53,85,117],nm:[1,6,7,8,15,16,34],semi:[5,14,32,33,51,52],basic:[13,31,49,50,81,82,83,84,113,114,115,116]};
+const MD={user:"Start blank and name any element in any order to reveal it.",seq:"Name the elements in order of atomic number, starting from hydrogen.",rand:"A random element is highlighted with only its atomic number shown. Name it to continue."};
+const MN={user:"User-led",seq:"Sequential",rand:"Random"};
+const cat=z=>{for(const k in SETS)if(SETS[k].includes(z))return k;return z>=57&&z<=71?"lan":z>=89&&z<=103?"act":"tm"};
+function pos(z){
+ if(z>56&&z<72)return[9,z-54]; if(z>88&&z<104)return[10,z-86];
+ const r=z<3?1:z<11?2:z<19?3:z<37?4:z<55?5:z<87?6:7; let c;
+ if(z==1)c=1;else if(z==2)c=18;
+ else if(r==2)c=z<5?z-2:z+8; else if(r==3)c=z<13?z-10:z;
+ else if(r==4)c=z-18; else if(r==5)c=z-36;
+ else if(r==6)c=z<57?z-54:z-68; else c=z<89?z-86:z-100;
+ return[r,c]}
+const $=id=>document.getElementById(id);
+function load(k,d){try{const v=JSON.parse(localStorage.getItem(k));return v?Object.assign({},d,v):d}catch(e){return d}}
+function save(){try{localStorage.setItem("ptc-cfg",JSON.stringify(cfg));localStorage.setItem("ptc-prog",JSON.stringify(prog))}catch(e){}}
+let cfg=load("ptc-cfg",{mode:"user",lang:"uk",theme:"dark",sym:false,nums:true,names:true});
+let prog=load("ptc-prog",{user:[],seq:0,rand:[],target:null});
+const dname=z=>cfg.lang=="us"&&USN[z]?USN[z]:N[z-1];
+const isFound=z=>cfg.mode=="user"?prog.user.includes(z):cfg.mode=="seq"?z<=prog.seq:prog.rand.includes(z);
+const done=()=>cfg.mode=="user"?prog.user.length:cfg.mode=="seq"?prog.seq:prog.rand.length;
+function pick(){const l=[];for(let z=1;z<=118;z++)if(!prog.rand.includes(z)&&z!=prog.target)l.push(z);
+ if(!l.length&&prog.rand.length<118){const r=[];for(let z=1;z<=118;z++)if(!prog.rand.includes(z))r.push(z);return r[0]}
+ return l.length?l[Math.floor(Math.random()*l.length)]:null}
+function target(){
+ if(cfg.mode=="seq")return prog.seq<118?prog.seq+1:null;
+ if(cfg.mode=="rand"){if(prog.rand.length>=118)return null;if(!prog.target||prog.rand.includes(prog.target))prog.target=pick();return prog.target}
+ return null}
+
+const grid=$("grid"), cells=[];
+for(let z=1;z<=118;z++){
+ const el=document.createElement("div"),[r,c]=pos(z);
+ el.style.gridRow=r;el.style.gridColumn=c;el.style.setProperty("--cc","var(--"+cat(z)+")");
+ el.innerHTML='<span class="n"></span><b class="s"></b><i class="nm"></i>';
+ grid.appendChild(el);cells.push(el);
+}
+[["57–71",6],["89–103",7]].forEach(([t,r])=>{const p=document.createElement("div");p.className="ph";p.textContent=t;p.style.gridRow=r;p.style.gridColumn=3;grid.appendChild(p)});
+[["Lanthanides",9],["Actinides",10]].forEach(([t,r])=>{const p=document.createElement("div");p.className="lbl";p.textContent=t;p.style.gridRow=r;p.style.gridColumn="1 / 3";grid.appendChild(p)});
+$("legend").innerHTML=Object.keys(CATS).map(k=>`<span style="--c:var(--${k})">${CATS[k]}</span>`).join("");
+
+function render(){
+ document.documentElement.dataset.theme=cfg.theme;
+ const t=target(),d=done();
+ cells.forEach((el,i)=>{const z=i+1,f=isFound(z);
+  el.className="c"+(f?" f":"")+(z==t?" t":"");
+  el.querySelector(".n").textContent=(f||z==t||(cfg.nums&&cfg.mode!="rand"))?z:"";
+  if(f){el.querySelector(".s").textContent=S[i];const nm=el.querySelector(".nm");nm.textContent=dname(z);nm.style.display=cfg.names?"":"none"}
+ });
+ $("mode").textContent=MN[cfg.mode];$("count").textContent=d+" / 118";$("pb").style.width=(d/118*100)+"%";
+ $("prompt").innerHTML=d>=118?"🎉 Complete — all 118 elements!":cfg.mode=="user"?"Name any element":cfg.mode=="seq"?`Next up: element <em>#${t}</em>`:`Which element is number <em>${t}</em>?`;
+ $("hint").style.display=cfg.mode=="user"?"none":"";$("skip").style.display=cfg.mode=="rand"?"":"none";
+ $("inp").disabled=$("go").disabled=d>=118;
+ document.querySelectorAll(".seg").forEach(s=>s.querySelectorAll("button").forEach(b=>b.classList.toggle("on",cfg[s.dataset.k]==b.dataset.v)));
+ document.querySelectorAll("input[data-k]").forEach(i=>i.checked=!!cfg[i.dataset.k]);
+ $("mdesc").textContent=MD[cfg.mode];
+}
+function say(t,c){const m=$("msg");m.textContent=t;m.className=c||""}
+function flash(z){const e=cells[z-1];e.classList.remove("pop");void e.offsetWidth;e.classList.add("pop");setTimeout(()=>e.classList.remove("pop"),650)}
+const okName=(z,v)=>N[z-1].toLowerCase()==v||(ALT[z]||[]).includes(v)||(cfg.sym&&S[z-1].toLowerCase()==v);
+function submit(){
+ const v=$("inp").value.toLowerCase().replace(/[\s\-]/g,"");
+ if(!v||done()>=118)return;
+ let z=0;
+ if(cfg.mode=="user"){for(let i=1;i<=118;i++)if(okName(i,v)){z=i;break}}
+ else{const t=target();if(okName(t,v))z=t}
+ if(!z){const i=$("inp");i.classList.remove("shake");void i.offsetWidth;i.classList.add("shake");return say("Not quite — try again.","bad")}
+ if(isFound(z)){$("inp").select();flash(z);return say("You’ve already found "+dname(z)+".","")}
+ if(cfg.mode=="user")prog.user.push(z);else if(cfg.mode=="seq")prog.seq++;else{prog.rand.push(z);prog.target=null}
+ $("inp").value="";save();render();flash(z);
+ say(done()>=118?"✓ "+dname(z)+" — that’s the last one!":"✓ "+dname(z)+" (#"+z+")","ok");
+}
+$("go").onclick=()=>{submit();$("inp").focus()};
+$("inp").addEventListener("keydown",e=>{if(e.key=="Enter")submit()});
+$("inp").addEventListener("animationend",()=>$("inp").classList.remove("shake"));
+$("hint").onclick=()=>{const t=target();if(t){const n=dname(t);say(`Starts with “${n[0]}” · ${n.length} letters`,"");$("inp").focus()}};
+$("skip").onclick=()=>{const t=target();if(!t)return;prog.target=pick();save();render();say("Skipped — it will come back later.","");$("inp").focus()};
+
+const ov=$("ov");
+function openS(){ov.classList.add("open")}
+function closeS(){ov.classList.remove("open");$("inp").focus()}
+$("cog").onclick=openS;$("close").onclick=closeS;
+ov.addEventListener("click",e=>{if(e.target==ov)closeS()});
+document.addEventListener("keydown",e=>{if(e.key=="Escape")closeS()});
+document.querySelectorAll(".seg button").forEach(b=>b.onclick=()=>{
+ cfg[b.parentNode.dataset.k]=b.dataset.v;$("msg").textContent="";save();render()});
+document.querySelectorAll("input[data-k]").forEach(i=>i.onchange=()=>{cfg[i.dataset.k]=i.checked;save();render()});
+let rc=0;
+$("reset").onclick=function(){
+ if(!rc){rc=1;this.textContent="Click again to confirm reset";setTimeout(()=>{rc=0;this.textContent="Reset progress for this mode"},3000);return}
+ if(cfg.mode=="user")prog.user=[];else if(cfg.mode=="seq")prog.seq=0;else{prog.rand=[];prog.target=null}
+ rc=0;this.textContent="Reset progress for this mode";say("Progress reset.","");save();render();closeS()};
+render();save();$("inp").focus();
+</script>
+</body>
+</html>
